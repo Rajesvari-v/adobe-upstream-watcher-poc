@@ -146,8 +146,7 @@ jobs:
     strategy:
       matrix:
         to-email:
-          - DLSentinels@mayo.edu
-          - DLCTPTRANSFORMERS@mayo.edu
+          - Vaithilingam.Rajesvari@mayo.edu
     steps:
       - name: Send Email Notification
         uses: mclm-dps/github-actions/.github/actions/send-email-notification-1@main
