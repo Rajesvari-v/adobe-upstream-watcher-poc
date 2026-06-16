@@ -1,5 +1,4 @@
 name: Mark Upstream Reviewed
-
 on:
   workflow_dispatch:
     inputs:
@@ -10,19 +9,14 @@ on:
         options:
           - main
           - sc-expert-session
-
-permissions:
-  issues: write
-  contents: write
-
+permissions: write-all
 jobs:
   mark-reviewed:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repo
+        # actions/checkout v4
         uses: actions/checkout@v4
-
       - name: Fetch latest Adobe SHA for selected branch
         id: upstream
         run: |
@@ -35,9 +29,7 @@ jobs:
             echo "Failed to fetch Adobe SHA — API may be unavailable"
             exit 1
           fi
-          echo "✅ Successfully fetched SHA: $SHA"
           echo "sha=$SHA" >> $GITHUB_OUTPUT
-
       - name: Update upstream-state.json for selected branch
         run: |
           jq --arg branch "${{ github.event.inputs.branch }}" \
@@ -45,8 +37,6 @@ jobs:
              '.[$branch].sha = $sha' \
              .github/upstream-state.json > tmp.json
           mv tmp.json .github/upstream-state.json
-          echo "Updated ${{ github.event.inputs.branch }} SHA to ${{ steps.upstream.outputs.sha }}"
-
       - name: Commit and push updated JSON
         run: |
           git config user.name "github-actions"
@@ -54,7 +44,6 @@ jobs:
           git add .github/upstream-state.json
           git commit -m "chore: mark ${{ github.event.inputs.branch }} upstream reviewed"
           git push
-
       - name: Find open Issue for selected branch
         id: find_issue
         env:
@@ -68,7 +57,6 @@ jobs:
             --json number \
             --jq '.[0].number')
           echo "number=$ISSUE_NUMBER" >> $GITHUB_OUTPUT
-
       - name: Comment and close Issue
         if: steps.find_issue.outputs.number != '' && steps.find_issue.outputs.number != 'null'
         env:
@@ -82,10 +70,8 @@ jobs:
           \`${{ steps.upstream.outputs.sha }}\`
 
           Issue automatically closed by mark-reviewed workflow."
-
           gh issue close ${{ steps.find_issue.outputs.number }} \
             --repo ${{ github.repository }}
-
       - name: No open Issue found
         if: steps.find_issue.outputs.number == '' || steps.find_issue.outputs.number == 'null'
-        run: echo "ℹ️ No open Issue found for ${{ github.event.inputs.branch }} — JSON updated only"
+        run: echo "No open Issue found — JSON updated only"
